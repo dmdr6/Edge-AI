@@ -55,3 +55,38 @@ plt.plot(x_validate, y_validate, "y.", label="Validate")
 plt.plot(x_test, y_test, "r.", label="Test")
 plt.legend()
 plt.show()
+
+# 2. Train baseline model_1 (intentionally underfit) and inspect its fit
+
+# Sequential stacks layers linearly from input to output
+model_1 = tf.keras.Sequential([
+    # Keras Input layer
+    tf.keras.Input(shape=(1,)),
+    # Hidden layer with 16 ReLU neurons to introduce nonlinearity
+    tf.keras.layers.Dense(16, activation="relu"),
+    # Output layer with 1 linear neuron for scalar sine regression
+    tf.keras.layers.Dense(1),
+])
+#rmsprop = optimizer, mse = mean squared error loss, mae = mean absolute error metric
+model_1.compile(optimizer="rmsprop", loss="mse", metrics=["mae"])
+# Train for 1,000 epochs with mini-batches of 16; history_1 logs loss/MAE per epoch
+history_1 = model_1.fit(
+    np.asarray(x_train, dtype=np.float32),
+    np.asarray(y_train, dtype=np.float32),
+    epochs=200,  # try 200 first, then 1000 once confirmed fast
+    batch_size=16,
+    validation_data=(
+        np.asarray(x_validate, dtype=np.float32),
+        np.asarray(y_validate, dtype=np.float32),
+    ),
+    verbose=2,
+)
+# Run inference on x_train to see how rigidly model_1 approximates the curve
+preds_1 = model_1.predict(x_train, verbose=0)
+
+# Compare test ground truth against model_1's predictions (shows underfitting)
+plt.figure()
+plt.plot(x_test, y_test, "b.", label="Actual")
+plt.plot(x_train, preds_1, "r.", label="model_1 Predicted")
+plt.legend()
+plt.show()
