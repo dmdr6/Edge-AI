@@ -134,3 +134,75 @@ test_loss, test_mae = model_2.evaluate(x_test, y_test, verbose=0)
 keras_test_preds = model_2.predict(x_test, verbose=0)
 print(f"Test Loss: {test_loss:.4f}, Test MAE: {test_mae:.4f}")
 
+# 4. Convert to unquantized and quantized .tflite FlatBuffers & compare sizes
+
+# Convert the Keras model to an unquantized TFLite/LiteRT FlatBuffer
+basic_tflite = tf.lite.TFLiteConverter.from_keras_model(model_2).convert()
+with open("sine_model.tflite", "wb") as f:
+  f.write(basic_tflite)
+
+# Generator yielding representative x inputs so quantization can calibrate ranges
+def representative_dataset():
+  for val in x_test:
+    # Wrap each scalar in a [1, 1] float32 tensor matching the model input shape
+    yield [np.array([[val]], dtype=np.float32)]
+
+# Configure post-training optimization (quantization) using the representative dataset
+quant_converter = tf.lite.TFLiteConverter.from_keras_model(model_2)
+quant_converter.optimizations = [tf.lite.Optimize.DEFAULT]
+quant_converter.representative_dataset = representative_dataset
+quant_tflite = quant_converter.convert()
+with open("sine_model_quantized.tflite", "wb") as f:
+  f.write(quant_tflite)
+
+# Compare file sizes on disk (tiny models show modest savings due to graph overhead)
+basic_size = os.path.getsize("sine_model.tflite")
+quant_size = os.path.getsize("sine_model_quantized.tflite")
+print(f"Basic: {basic_size} bytes | Quantized: {quant_size} bytes | Diff: {basic_size - quant_size} bytes")
+
+# 5. Verify both FlatBuffers using LiteRT Interpreter
+!pip install -q ai-edge-litert
+
+from ai_edge_litert.interpreter import Interpreter
+
+def run_interpreter(path: str, inputs: np.ndarray) -> np.ndarray:
+    interp = Interpreter(model_path=path)
+    interp.allocate_tensors()
+    in_idx = interp.get_input_details()[0]["index"]
+    out_idx = interp.get_output_details()[0]["index"]
+    out = []
+    for x_val in inputs:
+        interp.set_tensor(in_idx, np.array([[x_val]], dtype=np.float32))
+        interp.invoke()
+        out.append(interp.get_tensor(out_idx)[0, 0])
+    return np.array(out, dtype=np.float32)
+
+# Run inference on x_test for both converted models
+basic_preds = run_interpreter("sine_model.tflite", x_test)
+quant_preds = run_interpreter("sine_model_quantized.tflite", x_test)
+
+# Overlay actual values, Keras predictions, unquantized LiteRT, and quantized
+plt.figure()
+plt.plot(x_test, y_test, "bo", label="Actual")
+plt.plot(x_test, keras_test_preds, "ro", label="Original predictions")
+plt.plot(x_test, basic_preds, "bx", label="LiteRT predictions")
+plt.plot(x_test, quant_preds, "gx", label="LiteRT quantized predictions")
+plt.legend()
+plt.show()
+
+# 6. Export the quantized model as an aligned C byte array (no xxd required)
+
+def write_c_array(tflite_bytes: bytes, var_name: str, out_path: str) -> None:
+    # Format each byte as 0xNN hexadecimal for C/C++ array initialization
+    hex_bytes = ", ".join(f"0x{b:02x}" for b in tflite_bytes)
+    # alignas(8) helps satisfy alignment rules on embedded targets (use 16 for some NPUs)
+    cc = (
+        f"alignas(8) const unsigned char {var_name}[] = {{{hex_bytes}}};\n"
+        f"const unsigned int {var_name}_len = {len(tflite_bytes)};\n"
+    )
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(cc)
+
+# Write sine_model_quantized.cc so it can be embedded directly into MCU firmware
+write_c_array(quant_tflite, "g_sine_model_quantized", "sine_model_quantized.cc")
+print(f"Saved sine_model_quantized.cc ({len(quant_tflite)} bytes)")
