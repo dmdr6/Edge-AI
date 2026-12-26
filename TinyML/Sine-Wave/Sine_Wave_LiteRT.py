@@ -8,13 +8,11 @@ import tensorflow as tf
 
 # Total number of (x, y) datapoints to generate
 SAMPLES = 1000
-
 # Fixed seed so the dataset and training run are reproducible across executions
 SEED = 1337
 
 # Modern NumPy Generator (instead of np.random.seed)
 rng = np.random.default_rng(SEED)
-
 # Seed TensorFlow/Keras random operations for consistent weight initialization
 tf.keras.utils.set_random_seed(SEED)
 
@@ -90,3 +88,49 @@ plt.plot(x_test, y_test, "b.", label="Actual")
 plt.plot(x_train, preds_1, "r.", label="model_1 Predicted")
 plt.legend()
 plt.show()
+
+# 3. Train upgraded model_2 (321 params), plot zoomed curves, and evaluate
+
+# Add a second 16-unit ReLU layer to give the network enough capacity for the wave
+model_2 = tf.keras.Sequential([
+    tf.keras.Input(shape=(1,)),
+    tf.keras.layers.Dense(16, activation="relu"),
+    tf.keras.layers.Dense(16, activation="relu"),
+    tf.keras.layers.Dense(1),
+])
+model_2.compile(optimizer="rmsprop", loss="mse", metrics=["mae"])
+# Print layer shapes and parameter counts (should total 321 trainable params)
+model_2.summary()
+# Train for 600 epochs; validation_data tracks generalization after each epoch
+history_2 = model_2.fit(
+    x_train, y_train,
+    epochs=600,
+    batch_size=16,
+    validation_data=(x_validate, y_validate),
+    verbose=0,
+)
+
+# Skip the first 100 epochs so the steep initial drop doesn't flatten the chart
+SKIP = 100
+epochs_2 = range(1, len(history_2.history["loss"]) + 1)
+
+# Plot training vs. validation MSE loss after epoch 100
+plt.figure()
+plt.plot(epochs_2[SKIP:], history_2.history["loss"][SKIP:], "g.", label="Training Loss")
+plt.plot(epochs_2[SKIP:], history_2.history["val_loss"][SKIP:], "b.", label="Validation Loss")
+plt.legend()
+plt.show()
+
+# Plot training vs. validation MAE after epoch 100
+plt.figure()
+plt.plot(epochs_2[SKIP:], history_2.history["mae"][SKIP:], "g.", label="Training MAE")
+plt.plot(epochs_2[SKIP:], history_2.history["val_mae"][SKIP:], "b.", label="Validation MAE")
+plt.legend()
+plt.show()
+
+# Final unbiased evaluation on held-out test data (do not tune hyperparameters on this)
+test_loss, test_mae = model_2.evaluate(x_test, y_test, verbose=0)
+# Save Keras predictions on x_test for side-by-side comparison with LiteRT/TFLite
+keras_test_preds = model_2.predict(x_test, verbose=0)
+print(f"Test Loss: {test_loss:.4f}, Test MAE: {test_mae:.4f}")
+
