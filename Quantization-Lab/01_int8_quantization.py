@@ -6,11 +6,11 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
+# 1. Setup, Seed, and Tiny Synthetic Data on GPU
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
-# 1. Setup, Seed, and Tiny Synthetic Data on CPU
 torch.manual_seed(42)
 device = torch.device("cpu")
 
@@ -21,11 +21,12 @@ for c in range(3):
 
 train_loader = DataLoader(TensorDataset(x_train, y_train), batch_size=32, shuffle=True)
 
+
 # 2. Tiny Model and Quick CPU Training
 model = nn.Sequential(
     nn.Linear(16, 32),
     nn.ReLU(),
-    nn.Linear(32, 3),
+    nn.Linear(32, 3)
 ).to(device)
 
 model.train()
@@ -41,12 +42,13 @@ for _ in range(10):
         loss.backward()
         optimizer.step()
 
+
 # 3. Switch to .eval() and Apply INT8 Quantization (with Fallbacks)
 model.eval()
 quantized_model = copy.deepcopy(model).eval()
 quant_status = "Fallback FP32 (no quantization backend available)"
 
-# Preferred path: modern 'torchao' dynamic INT8 quantization.
+# Preferred path: modern 'torchao' dynamic INT8 quantization
 if importlib.util.find_spec("torchao") is not None:
     try:
         from torchao.quantization import Int8DynamicActivationInt8WeightConfig, quantize_
@@ -56,9 +58,8 @@ if importlib.util.find_spec("torchao") is not None:
         quant_status = "INT8 Dynamic (torchao quantize_)"
     except Exception as exc:
         quant_status = f"Fallback FP32 (torchao error: {type(exc).__name__})"
-
-# Secondary fallback: 'torch.ao.quantization.quantize_dynamic' if CPU engine exists.
-if not quant_status.startswith("INT8"):
+else:
+    # Fallback only when 'torchao' is not installed and a CPU engine exists.
     engines = getattr(torch.backends.quantized, "supported_engines", [])
     if engines and engines != ["none"]:
         for eng in ("fbgemm", "qnnpack"):
@@ -75,7 +76,7 @@ if not quant_status.startswith("INT8"):
         except Exception as exc:
             quant_status = f"Fallback FP32 (torch.ao error: {type(exc).__name__})"
 
-# Quick sanity check on a sample batch
+
 sample_x = torch.randn(4, 16, device=device)
 with torch.no_grad():
     fp32_logits = model(sample_x)
