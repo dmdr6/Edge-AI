@@ -1,3 +1,5 @@
+import copy
+import importlib.util
 import os
 import tempfile
 from typing import Dict, Tuple
@@ -6,6 +8,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
+
 # 1. Setup, Seed, Small Model, and INT8 Quantization
 def set_deterministic_seed(seed: int = 42) -> None:
     """Set random seeds for reproducible synthetic data, weights, and runs."""
@@ -13,6 +16,7 @@ def set_deterministic_seed(seed: int = 42) -> None:
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
     torch.use_deterministic_algorithms(True, warn_only=True)
+
 
 class TinyMLP(nn.Module):
     """Compact multi-layer perceptron for fast CPU experimentation."""
@@ -39,23 +43,28 @@ def make_synthetic_loaders(
     batch_size: int = 32,
 ) -> Tuple[DataLoader, DataLoader]:
     """Create small synthetic train and test DataLoaders with clear class structure."""
-    def _build_split(n_samples: int, offset: float) -> TensorDataset:
+    def _build_split(n_samples: int) -> TensorDataset:
         x = torch.randn(n_samples, in_features)
         y = torch.randint(0, num_classes, (n_samples,))
-        # Add a class-specific signal so a tiny MLP learns above chance quickly.
         for c in range(num_classes):
             mask = y == c
-            x[mask, c % in_features] += 2.0 + offset * 0.0
+            x[mask, c % in_features] += 2.0
         return TensorDataset(x, y)
 
-    train_ds = _build_split(num_train, offset=0.0)
-    test_ds = _build_split(num_test, offset=0.0)
+    train_ds = _build_split(num_train)
+    test_ds = _build_split(num_test)
     return (
         DataLoader(train_ds, batch_size=batch_size, shuffle=True),
         DataLoader(test_ds, batch_size=batch_size, shuffle=False),
     )
 
-def train_tiny_model(model: nn.Module, train_loader: DataLoader, epochs: int = 8, lr: float = 1e-2) -> nn.Module:
+
+def train_tiny_model(
+    model: nn.Module,
+    train_loader: DataLoader,
+    epochs: int = 8,
+    lr: float = 1e-2,
+) -> nn.Module:
     """Train the FP32 model briefly on CPU."""
     model.train()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
@@ -76,41 +85,40 @@ def train_tiny_model(model: nn.Module, train_loader: DataLoader, epochs: int = 8
 
 
 def quantize_dynamic_int8(fp32_model: nn.Module) -> Tuple[nn.Module, str]:
-    """
-    Apply INT8 dynamic post-training quantization to nn.Linear layers on CPU.
-    Falls back safely if the local PyTorch build lacks quantization backend support.
-    """
     fp32_model.eval()
+    fallback_reasons = []
+
+    if importlib.util.find_spec("torchao") is not None:
+        try:
+            from torch.ao.quantization import Int8DynamicActivationInt8WeightConfig, quantize_
+
+            int8_model = copy.deepcopy(fp32_model).eval()
+            quantize_(int8_model, Int8DynamicActivationInt8WeightConfig())
+            int8_model.eval()
+            return int8_model, "INT8 Dynamic (torchao)"
+        except Exception as exc:
+            fallback_reasons.append(f"torchao: {type(exc).__name__}")
+    else:
+        fallback_reasons.append("torchao not installed")
+
     supported_engines = getattr(torch.backends.quantized, "supported_engines", [])
-    if not supported_engines or supported_engines == ["none"]:
-        return fp32_model, "Fallback (no quantized CPU engine available; using FP32 copy)"
+    if supported_engines and supported_engines != ["none"]:
+        for engine in ("fbgemm", "qnnpack"):
+            if engine in supported_engines:
+                torch.backends.quantized.engine = engine
+                break
+        try:
+            int8_model = torch.ao.quantization.quantize_dynamic(
+                copy.deepcopy(fp32_model).eval(),
+                {nn.Linear},
+                dtype=torch.qint8,
+            )
+            int8_model.eval()
+            return int8_model, f"INT8 Dynamic PTQ via torch.ao ({torch.backends.quantized.engine})"
+        except (RuntimeError, NotImplementedError, ValueError) as exc:
+            fallback_reasons.append(f"torch.ao: {type(exc).__name__}")
+    else:
+        fallback_reasons.append("no quantized CPU engine")
 
-    # Prefer fbgemm on x86/desktop CPUs and qnnpack on ARM/mobile CPUs if available
-    for engine in ("fbgemm", "qnnpack"):
-        if engine in supported_engines:
-            torch.backends.quantized.engine = engine
-            break
-
-    try:
-        int8_model = torch.ao.quantization.quantize_dynamic(
-            fp32_model,
-            {nn.Linear},
-            dtype=torch.qint8,
-        )
-        int8_model.eval()
-        return int8_model, f"INT8 Dynamic PTQ ({torch.backends.quantized.engine})"
-    except (RuntimeError, NotImplementedError, ValueError) as exc:
-        return fp32_model, f"Fallback ({type(exc).__name__}: {exc})"
-
-# 2. FP32 vs. INT8 Evaluation
-def measure_serialized_size_kb(model: nn.Module, suffix: str) -> float:
-    """Save state_dict to a temporary file and return its size in kilobytes."""
-    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-        tmp_path = tmp.name
-    try:
-        torch.save(model.state_dict(), tmp_path)
-        size_bytes = os.path.getsize(tmp_path)
-        return size_bytes / 1024.0
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
+    # Safe fallback: keep FP32 evaluation working without crashing
+    return copy.deepcopy(fp32_model).eval(), f"Fallback FP32 ({'; '.join(fallback_reasons)})"
