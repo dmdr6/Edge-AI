@@ -23,7 +23,7 @@ Run each script on CPU:
 python 01_int8_quantization.py
 python 02_fp32_vs_int8_eval.py
 python 03_onnx_and_summary.py
-
+```
 
 ## Results
 
