@@ -13,7 +13,7 @@ warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 
-# Section 1: Setup, Seed, Tiny Data, Training, and INT8 Quantization
+# 1. Setup, Seed, Tiny Data, Training, and INT8 Quantization
 torch.manual_seed(42)
 device = torch.device("cpu")
 
@@ -77,7 +77,7 @@ else:
             quant_status = f"Fallback FP32 (torch.ao error: {type(exc).__name__})"
 
 
-# Section 2: Evaluate FP32 vs. INT8 (Accuracy, Size in KB/MB, Max Output Diff)
+# 2. Evaluate FP32 vs. INT8 (Accuracy, Size in KB/MB, Max Output Diff)
 def measure_size_kb_mb(model: nn.Module) -> tuple[float, float]:
     with tempfile.NamedTemporaryFile(suffix=".pt", delete=False) as tmp:
         tmp_path = tmp.name
@@ -129,7 +129,7 @@ fp32_kb, fp32_mb = measure_size_kb_mb(fp32_model)
 int8_kb, int8_mb = measure_size_kb_mb(int8_model)
 
 
-# Section 3: ONNX Export of FP32 Model & Summary Table Printout
+# 3. ONNX Export of FP32 Model & Summary Table Printout
 def export_fp32_onnx(model: nn.Module, sample_input: torch.Tensor, output_path: str = "tiny_mlp_fp32.onnx") -> str:
     model.eval()
     try:
@@ -141,7 +141,6 @@ def export_fp32_onnx(model: nn.Module, sample_input: torch.Tensor, output_path: 
         return output_path
     except Exception as exc:
         return f"Skipped ({type(exc).__name__}: {exc})"
-
 
 sample_input = torch.randn(1, 16, device=device)
 onnx_status = export_fp32_onnx(fp32_model, sample_input, output_path="tiny_mlp_fp32.onnx")
