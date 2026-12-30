@@ -13,11 +13,9 @@ warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 
-
 # Section 1: Setup, Seed, Tiny Data, Training, and INT8 Quantization
 torch.manual_seed(42)
 device = torch.device("cpu")
-
 
 def make_split(n_samples: int, num_features: int = 16, num_classes: int = 3) -> TensorDataset:
     x = torch.randn(n_samples, num_features, device=device)
@@ -25,7 +23,6 @@ def make_split(n_samples: int, num_features: int = 16, num_classes: int = 3) -> 
     for c in range(num_classes):
         x[y == c, c] += 4.0
     return TensorDataset(x, y)
-
 
 train_loader = DataLoader(make_split(600), batch_size=32, shuffle=True)
 test_loader = DataLoader(make_split(180), batch_size=32, shuffle=False)
@@ -80,7 +77,6 @@ else:
             quant_status = f"Fallback FP32 (torch.ao error: {type(exc).__name__})"
 
 
-
 # Section 2: Evaluate FP32 vs. INT8 (Accuracy, Size in KB/MB, Max Output Diff)
 def measure_size_kb_mb(model: nn.Module) -> tuple[float, float]:
     with tempfile.NamedTemporaryFile(suffix=".pt", delete=False) as tmp:
@@ -93,7 +89,6 @@ def measure_size_kb_mb(model: nn.Module) -> tuple[float, float]:
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
-
 
 fp32_correct = 0
 int8_correct = 0
