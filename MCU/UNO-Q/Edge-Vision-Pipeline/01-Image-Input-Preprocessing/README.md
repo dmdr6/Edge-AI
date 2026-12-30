@@ -1,6 +1,6 @@
 # Task 1: Image Input & OpenCV Preprocessing (UNO Q)
 
-Part of the **UNO Q Edge Vision Pipeline** project for ARISE and the UNR Edge Intelligence REU.
+Part of the **UNO Q Edge Vision Pipeline** project.
 
 ## What This Does
 Loads local test images (`sample_images/`) on the Arduino UNO Q's Linux environment and preprocesses each image into a model-ready tensor:
