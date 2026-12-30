@@ -23,3 +23,23 @@ Run each script on CPU:
 python 01_int8_quantization.py
 python 02_fp32_vs_int8_eval.py
 python 03_onnx_and_summary.py
+
+
+## Results
+
+* **Quantization Mode:** `INT8 Dynamic (torchao quantize_)`
+* **Finite Outputs OK:** `True`
+* **ONNX Export:** `Skipped (AttributeError: 'NoneType' object has no attribute 'flush')`
+
+| Metric | FP32 | INT8 |
+| --- | --- | --- |
+| **Accuracy (%)** | `100.00` | `100.00` |
+| **Size (KB)** | `4.94` | `5.07` |
+| **Size (MB)** | `0.004827` | `0.004949` |
+| **Max Abs Output Diff** | `0.000000` | `0.099195` |
+
+## Key Takeaways
+
+* **Why INT8 is slightly larger here (`5.07 KB` vs. `4.94 KB`):** This tiny model has about 611 parameters (~2.4 KB of raw FP32 weights). Quantization metadata and tensor wrapper overhead outweigh the small weight savings on tiny models, whereas larger models show clear size reductions.
+* **Accuracy and numerical difference:** Both models reached `100.00%` accuracy on the synthetic test split, with a max output difference of `0.099195`.
+* **Safe fallbacks:** Checking `torchao` first (with a legacy fallback) and wrapping ONNX export in `try/except` keeps the scripts from crashing when optional packages or stream handlers vary.
