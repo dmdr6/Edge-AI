@@ -6,7 +6,8 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
-# 1. Setup, Seed, and Tiny Synthetic Data on GPU
+
+# 1. Warning Setup, Seed, and Tiny Synthetic Data on CPU
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -26,7 +27,7 @@ train_loader = DataLoader(TensorDataset(x_train, y_train), batch_size=32, shuffl
 model = nn.Sequential(
     nn.Linear(16, 32),
     nn.ReLU(),
-    nn.Linear(32, 3)
+    nn.Linear(32, 3),
 ).to(device)
 
 model.train()
@@ -59,7 +60,7 @@ if importlib.util.find_spec("torchao") is not None:
     except Exception as exc:
         quant_status = f"Fallback FP32 (torchao error: {type(exc).__name__})"
 else:
-    # Fallback only when 'torchao' is not installed and a CPU engine exists.
+    # Fallback only when 'torchao' is not installed and a CPU engine exists
     engines = getattr(torch.backends.quantized, "supported_engines", [])
     if engines and engines != ["none"]:
         for eng in ("fbgemm", "qnnpack"):
@@ -75,7 +76,6 @@ else:
             quant_status = f"INT8 Dynamic legacy fallback ({torch.backends.quantized.engine})"
         except Exception as exc:
             quant_status = f"Fallback FP32 (torch.ao error: {type(exc).__name__})"
-
 
 sample_x = torch.randn(4, 16, device=device)
 with torch.no_grad():
