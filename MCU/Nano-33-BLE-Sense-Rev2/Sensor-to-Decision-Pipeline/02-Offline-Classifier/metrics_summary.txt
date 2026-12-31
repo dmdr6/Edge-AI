@@ -1,0 +1,34 @@
+Loaded 1069 windows across 9 sessions.
+label   session_id
+idle    idle_s1       117
+        idle_s2       120
+        idle_s3       120
+motion  motion_s1     120
+        motion_s2     119
+        motion_s3     119
+tilt    tilt_s1       120
+        tilt_s2       117
+        tilt_s3       117
+
+Fold 1 accuracy: 0.9944 (val classes: ['idle', 'motion', 'tilt'])
+Fold 2 accuracy: 0.6657 (val classes: ['idle', 'motion', 'tilt'])
+Fold 3 accuracy: 0.9746 (val classes: ['idle', 'motion', 'tilt'])
+
+Mean Fold Accuracy: 0.8782
+Overall Out-of-Fold Accuracy: 0.8784
+Classes: ['idle', 'motion', 'tilt']
+Confusion Matrix (rows=true, cols=pred):
+[[357   0   0]
+ [  4 345   9]
+ [117   0 237]]
+
+Classification Report:
+              precision    recall  f1-score   support
+
+        idle      0.747     1.000     0.855       357
+      motion      1.000     0.964     0.982       358
+        tilt      0.963     0.669     0.790       354
+
+    accuracy                          0.878      1069
+   macro avg      0.903     0.878     0.876      1069
+weighted avg      0.903     0.878     0.876      1069
