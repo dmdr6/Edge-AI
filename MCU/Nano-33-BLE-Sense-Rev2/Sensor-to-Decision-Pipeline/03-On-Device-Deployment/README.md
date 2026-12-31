@@ -4,7 +4,7 @@ On-device inference sketch for the Arduino Nano 33 BLE Sense Rev2 (`Arduino_BMI2
 
 ## Demo
 - **Serial Monitor capture:** https://www.youtube.com/watch?v=h79E5MlfwVw
-- Shows live `pred_class`, `infer_us`, `mean_g`, `rms_g`, `std_g`, `pk2pk_g`, and `pitch_deg` transitions across `idle`, `tilt`, and `motion` (screen recording only; no external hardware video).
+- Shows live `pred_class`, `infer_us`, `mean_g`, `rms_g`, `std_g`, `pk2pk_g`, and `pitch_deg` transitions across `idle`, `tilt`, and `motion` (screen recording only).
 
 ## Implementation Notes
 - **Model parameters:** Baked in from `02-Offline-Classifier/model_export.json` (`StandardScaler` + `LogisticRegression` fitted on all 9 sessions).
