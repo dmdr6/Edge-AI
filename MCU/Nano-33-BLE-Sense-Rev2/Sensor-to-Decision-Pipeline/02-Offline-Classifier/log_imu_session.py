@@ -5,9 +5,9 @@ import time
 from pathlib import Path
 import serial
 
-# Matches optional Serial Monitor timestamps (e.g. "15:56:08.271 -> ") so only the CSV payload is parsed.
+# Matches optional Serial Monitor timestamps (e.g. "15:56:08.271 -> ") so only the CSV payload is parsed
 LINE_RE = re.compile(r"^(?:\d{2}:\d{2}:\d{2}(?:\.\d+)?\s*->\s*)?(.+)$")
-# Task 1 emits 5 numeric features per window: mean_g, rms_g, std_g, pk2pk_g, pitch_deg.
+# Task 1 emits 5 numeric features per window: mean_g, rms_g, std_g, pk2pk_g, pitch_deg
 EXPECTED_COLS = 5
 
 
@@ -31,7 +31,7 @@ def main() -> None:
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    # Keep label and session_id in the filename and columns so Task 2 can group sessions cleanly.
+    # Keep label and session_id in the filename and columns so Task 2 can group sessions cleanly
     out_path = out_dir / f"{args.label}_{args.session_id}.csv"
 
     fieldnames = [
@@ -45,16 +45,16 @@ def main() -> None:
     ]
 
     rows_written = 0
-    # Use monotonic clock so wall-clock adjustments cannot skew the 60s capture window.
+    # Use monotonic clock so wall-clock adjustments cannot skew the 60s capture window
     start_time = time.monotonic()
 
-    # Open port with a 1s read timeout so the loop still exits promptly if the board stalls.
+    # Open port with a 1s read timeout so the loop still exits promptly if the board stalls
     with serial.Serial(args.port, args.baud, timeout=1.0) as ser, out_path.open(
         "w", newline=""
     ) as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
-        # Flush stale buffered lines from before the session started.
+        # Flush stale buffered lines from before the session started
         ser.reset_input_buffer()
 
         print(
@@ -67,11 +67,11 @@ def main() -> None:
 
             match = LINE_RE.match(raw)
             payload = match.group(1).strip() if match else raw
-            # Skip repeated headers if the board resets mid-capture.
+            # Skip repeated headers if the board resets mid-capture
             if payload.startswith("mean_g,"):
                 continue
 
-            # Drop malformed or partial serial lines rather than corrupting the session CSV.
+            # Drop malformed or partial serial lines rather than corrupting the session CSV
             parts = [p.strip() for p in payload.split(",")]
             if len(parts) != EXPECTED_COLS:
                 continue
