@@ -12,7 +12,7 @@ def preprocess_image(
     """
     Resize a BGR image to (width, height), convert BGR -> RGB,
     normalize to [0, 1] with mean/std scaling, and convert HWC -> CHW
-    with a batch dimension: shape (1, 3, H, W), dtype float32.
+    with a batch dimension: shape (1, 3, H, W), dtype float32
     """
     target_w, target_h = target_size
 
