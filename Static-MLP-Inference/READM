@@ -1,0 +1,14 @@
+# Static MLP Inference Engine (C++17)
+
+A lightweight **4 -> 8 -> 3** multilayer perceptron inference engine written in C++17 using **fixed-size arrays and zero dynamic memory allocation** (`malloc`, `new`, and `std::vector` are not used), verified against a NumPy reference model.
+
+## Project Structure (01–04)
+
+- **01 — Model Export (`export_model.py`, `model_weights.h`, `test_vectors.h`)**
+  Defines and trains a `4 -> 8 (ReLU) -> 3 (linear)` MLP on a synthetic 3-class dataset, exports weights and biases as C float arrays in `model_weights.h`, and saves golden test inputs and expected outputs in `test_vectors.h`.
+- **02 — Static Inference (`inference.cpp`)**
+  Implements `mlp_forward` using fixed-size stack/static arrays, matrix-vector multiplication, ReLU activation on the hidden layer, and linear output projections with zero heap allocation.
+- **03 — Verification (`main.cpp`)**
+  Runs `mlp_forward` on the exported test vectors and compares C++ outputs against Python expected logits to verify numerical agreement.
+- **04 — Benchmarks & Footprint (`benchmarks.cpp`)**
+  Measures static RAM usage from array sizes, averages single-inference latency across `100,000` iterations, and summarizes max absolute error and top-1 class agreement.
