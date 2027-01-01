@@ -26,3 +26,7 @@ Measured in Arduino App Lab with `onnxruntime 1.32.0` and `CPUExecutionProvider`
 - `main.py` — Runs ONNX Runtime inference and benchmarks FP32 vs. INT8 latency, FPS, peak RSS, and Top-1 predictions.
 - `requirements.txt` — Python dependency (`onnxruntime`) for the App Lab environment.
 - `README.md` — This summary.
+
+## Benchmark Output Screenshot
+
+![Arduino UNO Q FP32 vs. INT8 benchmark output](screenshots/uno_q_fp32_vs_int8_benchmark.png)
