@@ -17,5 +17,5 @@ Exports a pretrained `mobilenet_v3_small` (ImageNet-1K) model from PyTorch to ON
 ## Folder Contents
 
 - `export_and_quantize_mobilenet.py` — Exports the FP32 ONNX model, runs static INT8 quantization using calibration images, and verifies tensor shapes/types.
-- `sample_images/` — Calibration images used during static quantization.
+- `sample_images/` — Calibration images used during static quantization (the same set as in `01-Image-Input-Preprocessing`).
 - `README.md` — This summary.
