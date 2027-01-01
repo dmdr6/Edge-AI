@@ -1,4 +1,4 @@
-# Task 2: ONNX Export & Static INT8 Quantization
+# 02 — ONNX Export & Static INT8 Quantization
 
 Part of the **UNO Q Edge Vision Pipeline** project.
 
