@@ -13,7 +13,6 @@ Exports a pretrained `mobilenet_v3_small` (ImageNet-1K) model from PyTorch to ON
 ## Notes on Generated Artifacts & File Sizes
 
 - **External weights (`.onnx.data`):** Depending on the PyTorch ONNX exporter path, the FP32 model may write a small `.onnx` graph file alongside an external `mobilenet_v3_small_fp32.onnx.data` weights file, whereas the static INT8 output can be a self-contained `.onnx` file including quantization (`QDQ`) nodes and metadata.
-- **Git hygiene:** Generated `.onnx` and `.onnx.data` files are typically excluded from version control and regenerated locally by running the script.
 
 ## Folder Contents
 
