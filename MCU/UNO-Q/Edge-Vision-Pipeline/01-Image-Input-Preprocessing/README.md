@@ -1,4 +1,4 @@
-# 01 - Image Input & OpenCV Preprocessing (UNO Q)
+# 01 — Image Input & OpenCV Preprocessing (UNO Q)
 
 Part of the **UNO Q Edge Vision Pipeline** project.
 
